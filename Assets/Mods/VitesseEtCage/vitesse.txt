@@ -1,0 +1,8 @@
+# ===== Reglages de vitesse de l'oie =====
+# Edite ce fichier pendant le jeu : la vitesse change tout de suite (recharge toutes les 0.5s).
+#   1   = vitesse normale
+#   2   = deux fois plus vite
+#   0.5 = deux fois moins vite
+# Tu peux aussi ecrire juste le nombre, ou utiliser Speed= au lieu de Vitesse=
+
+Vitesse=1.0
