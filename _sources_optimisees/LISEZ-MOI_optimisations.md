@@ -133,11 +133,36 @@ dans `Assets\Mods\` (mêmes noms de fichiers), puis relancer GooseDesktop.
   `CustomMouseNab` de OnePunch), elle honque toutes les `ChaseHonkIntervalSeconds`
   (0,18 s par défaut) tant que la souris est à plus de `ChaseMinDistance` pixels.
   Les sons de base (`Honk1.mp3` à `Honk4.mp3`) sont réutilisés, aucun nouveau son.
-- Réglages : `Assets\Mods\GoosePlus\GoosePlus.ini`, relu automatiquement toutes les 2 s.
+- **Son du système** : `Ctrl + Maj + Haut` monte le son, `Ctrl + Maj + Bas` le baisse,
+  par pas de `VolumeStepPercent` (5 % par défaut). Maintenir la touche enchaîne les pas.
+  Le niveau est lu et réglé directement via CoreAudio (`IAudioEndpointVolume`), donc le
+  vrai curseur Windows bouge. Si CoreAudio n'est pas disponible, repli sur les touches
+  multimédia (`VK_VOLUME_UP` / `VK_VOLUME_DOWN`).
+- **Luminosité de l'écran** : `Ctrl + Maj + Droite` augmente, `Ctrl + Maj + Gauche`
+  diminue, par pas de `BrightnessStepPercent` (5 % par défaut), maintien = répétition.
+  Passe par WMI (`root\wmi`, `WmiSetBrightness`) ; si l'écran ne l'expose pas, repli
+  DDC/CI via `dxva2.dll`. Les appels lents (WMI/DDC) tournent dans un thread dédié
+  `GoosePlusBrightness` (arrière-plan) pour ne jamais figer le jeu.
+- **Petite animation** : à chaque réglage, une carte de 170 × 46 px apparaît au-dessus
+  de l'oie pendant 1,7 s : icône (haut-parleur ou soleil), libellé « SON » / « LUMIERE »,
+  pourcentage et barre qui glisse en douceur vers la nouvelle valeur, avec un léger
+  rebond d'apparition. La carte est bornée à l'écran virtuel. Police, brosses, stylos et
+  libellés de pourcentage sont mis en cache : aucune allocation par image.
+- **Réglages** : `Assets\Mods\GoosePlus\GoosePlus.ini`, relu automatiquement toutes les
+  2 s (modification à chaud sans redémarrer le jeu).
+  - `HonkCooldownSeconds` : espacement minimal des honks des autres mods (3 s ; 0 = aucun limite).
+  - `RapidChaseHonks`, `ChaseHonkIntervalSeconds`, `ChaseMinDistance` : cacardement en poursuite.
+  - `VolumeHotkeys`, `VolumeStepPercent` : raccourcis et pas du son système.
+  - `BrightnessHotkeys`, `BrightnessStepPercent` : raccourcis et pas de la luminosité.
+  - `HotkeysNearGooseOnly`, `HotkeyRadius` : si `True`, les raccourcis ne réagissent que
+    quand la souris est à moins de `HotkeyRadius` pixels de l'oie (évite les conflits
+    avec les raccourcis des autres applications).
 - Les honks de poursuite passent outre le limiteur, sinon ils seraient coupés.
 - Les honks internes du jeu (changement de tâche) ne passent pas par l'API et ne sont
   donc pas limités ; pour les espacer, augmenter `MinWanderingTimeSeconds` et
   `MaxWanderingTimeSeconds` dans `config.ini`.
+- Dépendance supplémentaire à la compilation : `System.Management.dll` (fourni avec
+  .NET Framework, déjà présent sur Windows ; rien à copier à côté de la DLL).
 
 ### Mods non modifiés
 
@@ -171,6 +196,19 @@ dans `Assets\Mods` en respectant les noms de fichiers actuels :
 | `SilenceGoose.dll`  | `Assets\Mods\SilenceGoose\SilenceGoose.dll` |
 | `GoosePlus.dll`     | `Assets\Mods\GoosePlus\GoosePlus.dll`    |
 
+`build.ps1` ajoute automatiquement la référence `System.Management.dll` (fournie avec
+.NET Framework) pour `GoosePlus`, et compile en C# 7.3 / x86 comme le jeu.
+
+## Mode d'emploi rapide (raccourcis ajoutés)
+
+| Raccourci                  | Effet                                          |
+|----------------------------|------------------------------------------------|
+| `Ctrl + Maj + clic droit`  | CageCtrl : enfermer / libérer l'oie            |
+| Clic gauche maintenu       | CageCtrl : déplacer la cage et l'oie (sans morsure) |
+| `Ctrl + Maj + M`           | SilenceGoose : oie muette / son réactivé       |
+| `Ctrl + Maj + Haut / Bas`  | GoosePlus : monter / baisser le son du système |
+| `Ctrl + Maj + Droite / Gauche` | GoosePlus : luminosité de l'écran          |
+
 ## Vérifications effectuées (sans exécuter GooseDesktop)
 
 - compilation réussie des 9 DLL avec Roslyn (`csc.exe`, C# 7.3, .NET Framework) ;
@@ -179,4 +217,17 @@ dans `Assets\Mods` en respectant les noms de fichiers actuels :
 - analyse IL : plus aucun `QueueUserWorkItem` ; création de `Thread` uniquement
   pour les événements ponctuels de OnePunchGoose ; une seule `SolidBrush` partagée ;
   `SetWindowLong` présent uniquement dans la fonction d'Autumn prévue pour cela ;
-  aucun `System.Linq` dans le rendu de HatGoos.
+  aucun `System.Linq` dans le rendu de HatGoos ;
+- `CageCtrl` : harnais x86 dédié, 14 contrôles OK (enfermement, déplacement, bornes
+  écran, anti-morsure réaffirmé, cadre de prise, libération) ;
+- `SilenceGoose` : harnais x86 dédié OK (bascule du réglage, coupure des sons en cours,
+  badge, restauration) ;
+- `GoosePlus` v1.1 : harnais x86 dédié, 23 contrôles OK — version, création et relecture
+  du `.ini`, lecture du son via CoreAudio, `ChangeVolume(0)` neutre, animation « SON »
+  dessinée, lecture de la luminosité (WMI), `ChangeBrightness(0)` neutre, animation
+  « LUMIERE » dessinée, appui/répétition/relâchement des raccourcis, relecture à chaud
+  de `VolumeStepPercent`, `BrightnessStepPercent`, `HotkeysNearGooseOnly`, `HotkeyRadius`.
+  Les tests utilisent des pas de 0 : le son et l'écran réels n'ont pas été modifiés ;
+- DLL installées comparées à `_sources_optimisees\bin` (SHA-256 identiques) ;
+- `GooseDesktop.exe` et `config.ini` inchangés (hash d'origine) ; aucun processus
+  `GooseDesktop` lancé pendant tout le travail.

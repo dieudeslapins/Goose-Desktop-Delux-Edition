@@ -80,7 +80,8 @@ Invoke-Compile -Name "CageCtrl" `
 # --- GoosePlus (mod principal : limiteur de honks + cacardement en poursuite) ---
 Invoke-Compile -Name "GoosePlus" `
     -OutputAssembly (Join-Path $Bin "GoosePlus.dll") `
-    -Sources @((Join-Path $Src "GoosePlus\ModEntryPoint.cs"), (Join-Path $Src "GoosePlus\AssemblyInfo.cs"))
+    -Sources @((Join-Path $Src "GoosePlus\ModEntryPoint.cs"), (Join-Path $Src "GoosePlus\AssemblyInfo.cs")) `
+    -ExtraRefs @((Join-Path $Framework "System.Management.dll"))
 
 # --- SilenceGoose (Ctrl+Maj+M : oie muette / son reactive) ---
 Invoke-Compile -Name "SilenceGoose" `
